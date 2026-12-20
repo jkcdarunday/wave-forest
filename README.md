@@ -6,7 +6,7 @@ Explore live radio on a globe. Pan to a city, let the crosshair settle on a stat
 
 | Where you open Wave Forest | Controls |
 | --- | --- |
-| Android phone | Drag or tap the globe, pinch to zoom, and use Nearby to choose between stations at the same location. |
+| Android phone | Drag or tap the globe, pinch or double-tap to zoom, and use Nearby to choose between stations at the same location. |
 | Android Automotive OS, parked | Tilt the knob to move the globe. Release to lock onto the closest station. Turn to zoom and press to play or stop. Back releases knob control. |
 | Android Auto projected from a phone | Use the car's media browser. Open Globe to hop north, east, south or west, then select Tune here. Countries, Saved and Recent provide shortcuts. |
 
@@ -44,6 +44,8 @@ adb shell dumpsys package fm.waveforest | grep -iE 'installer|initiat'
 See [projected globe requirements and emulator testing](#experimental-projected-globe) for host compatibility and controls.
 
 ## Browsing and playback
+
+On the phone, double-tap the globe to zoom in 2×. For one-handed zoom, hold the second tap and slide down to zoom in or up to zoom out. The crosshair stays on the same station.
 
 * **Nearby** lists stations around the crosshair. On the phone, tuning follows the globe once playback is active. In the parked car activity, press to confirm a new selection.
 * **More → Landscape controls** follows the driver's seat on supported vehicles. Automatic falls back to the left in cars and the right on phones. Choose Left or Right to override it. Portrait controls stay below the globe.

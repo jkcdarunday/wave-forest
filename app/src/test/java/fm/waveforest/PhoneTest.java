@@ -182,12 +182,46 @@ public class PhoneTest {
                 assertEquals(target.lat(),a.earth.lat,0);
                 assertEquals(target.lon(),a.earth.lon,0);
                 assertNull(a.player.getCurrentMediaItem());
+                // The second tap zooms without selecting the station under the finger.
+                a.earth.center(f.home());
+                float gx=a.earth.cx+140,gy=a.earth.cy-120;
+                for(int i=0;i<2;i++){
+                    long down=t+250+i*120;
+                    a.earth.onTouchEvent(MotionEvent.obtain(down,down,0,gx,gy,0));
+                    a.earth.onTouchEvent(MotionEvent.obtain(down,down+45,1,gx,gy,0));
+                }
+                assertNotNull(a.earth.zoomMotion);
+                a.earth.zoomMotion.end();
+                assertEquals(2,a.earth.zoom,.01);
+                assertSame(f.home(),a.selected);
+                assertNull(a.earth.slide);
+                long d=t+1000;
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d,0,gx,gy,0));
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d+45,1,gx,gy,0));
+                d+=120;
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d,0,gx,gy,0));
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d+30,2,gx,gy+240,0));
+                assertEquals(4,a.earth.zoom,.01);
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d+70,2,gx,gy-240,0));
+                a.earth.onTouchEvent(MotionEvent.obtain(d,d+90,1,gx,gy-240,0));
+                assertEquals(1,a.earth.zoom,.01);
+                assertNull(a.earth.zoomMotion);
+                assertSame(f.home(),a.selected);
+                assertNull(a.earth.slide);
+                t+=1500;
                 // A tap must choose a destination without teleporting the camera.
                 a.earth.center(f.home());
                 float tx=a.earth.cx+140,ty=a.earth.cy-120;
                 a.earth.onTouchEvent(MotionEvent.obtain(t+800,t+800,0,tx,ty,0));
                 a.earth.onTouchEvent(MotionEvent.obtain(t+800,t+860,1,tx,ty,0));
+                assertNull(a.earth.slide);
+                Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(ViewConfiguration.getDoubleTapTimeout(),TimeUnit.MILLISECONDS);
                 assertNotEquals(f.home(),a.selected);
+                // The paused looper may complete the animation while dispatching the tap.
+                // Exercise the glide separately so we can inspect and interrupt it mid-frame.
+                Station tapped=a.selected;
+                a.earth.center(f.home());
+                a.earth.glide(tapped,false);
                 assertNotNull(a.earth.slide);
                 double initial=a.earth.lon;
                 assertEquals(f.home().lon(),initial,.001);

@@ -603,6 +603,8 @@ public class MainActivity extends Activity {
                     changeZoom(d.getScaleFactor());return true;
                 }
             });
+            // Handle quick zoom once, without the platform scale detector also scaling it.
+            if(!automotive)scale.setQuickScaleEnabled(false);
             gestures=new GestureDetector(getContext(),new GestureDetector.SimpleOnGestureListener(){
                 public boolean onDown(MotionEvent e){return true;}
                 public boolean onScroll(MotionEvent a,MotionEvent b,float x,float y){
@@ -614,7 +616,36 @@ public class MainActivity extends Activity {
                     }
                     return true;
                 }
-                public boolean onSingleTapUp(MotionEvent e){
+                final int slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                float startY,lastY;
+                boolean swiping;
+                @Override public boolean onDoubleTapEvent(MotionEvent e){
+                    if(automotive || multiTouch)return false;
+                    switch(e.getActionMasked()){
+                        case MotionEvent.ACTION_DOWN -> {
+                            startY=lastY=e.getY();
+                            swiping=false;
+                        }
+                        case MotionEvent.ACTION_MOVE -> {
+                            if(!swiping && Math.abs(e.getY()-startY)<=slop)return true;
+                            swiping=true;
+                            float delta=e.getY()-lastY;
+                            lastY=e.getY();
+                            changeZoom((float)Math.pow(2,delta/dp(120)));
+                        }
+                        case MotionEvent.ACTION_UP -> {
+                            if(!swiping)smoothZoom(2);
+                        }
+                    }
+                    return true;
+                }
+                @Override public boolean onSingleTapUp(MotionEvent e){
+                    return automotive && selectTap(e);
+                }
+                @Override public boolean onSingleTapConfirmed(MotionEvent e){
+                    return !automotive && isAttachedToWindow() && selectTap(e);
+                }
+                private boolean selectTap(MotionEvent e){
                     if(multiTouch||dragged)return false;
                     double x=(e.getX()-cx)/radius(), y=(cy-e.getY())/radius();
                     if(x*x+y*y>1)return false;
@@ -625,6 +656,7 @@ public class MainActivity extends Activity {
                     glide(new Geo(tapLat,tapLon).closest(forest.points),!automotive);return true;
                 }
             });
+            if(automotive)gestures.setOnDoubleTapListener(null);
         }
         public boolean performClick(){
             super.performClick();
