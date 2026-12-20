@@ -23,7 +23,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Test, lint and assemble
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
       - name: Check release version
@@ -49,7 +49,7 @@ jobs:
         with:
           name: android-apks
           path: apks
-      - run: sdkmanager "build-tools;36.0.0"
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;36.0.0"
       - name: Sign APK
         shell: bash
         env:
