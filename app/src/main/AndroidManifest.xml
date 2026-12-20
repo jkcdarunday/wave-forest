@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="androidx.car.app.MAP_TEMPLATES"/>
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE"/>
     <application android:name=".Forest" android:label="Wave Forest" android:icon="@drawable/wave"
         android:theme="@style/ForestTheme" android:usesCleartextTraffic="false">
         <uses-library android:name="android.car" android:required="false"/>
@@ -27,5 +29,13 @@
             </intent-filter>
         </service>
         <provider android:name=".Art" android:authorities="${applicationId}.globe" android:exported="true"/>
+        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="7"/>
+        <service android:name=".BroadcastPlacesService" android:exported="true"
+            android:label="Wave Forest">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService"/>
+                <category android:name="androidx.car.app.category.POI"/>
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -37,14 +37,6 @@ jobs:
           path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error
           retention-days: 7
-      - name: Test and build the optional projected globe
-        run: ./gradlew --no-daemon -PprojectedGlobe testDebugUnitTest lintDebug assembleDebug assembleRelease
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: projected-globe-apks
-          path: app/build/outputs/apk/*/*.apk
-          if-no-files-found: error
-          retention-days: 7
   release:
     needs: build
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -58,11 +50,7 @@ jobs:
           name: android-apks
           path: apks
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;36.0.0"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: projected-globe-apks
-          path: globe
-      - name: Sign APKs
+      - name: Sign APK
         shell: bash
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -77,31 +65,20 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" \
             --ks-key-alias wave-forest --ks-pass env:STORE_PASSWORD \
             --out "Wave-Forest-$GITHUB_REF_NAME.apk" apks/release/app-release-unsigned.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" \
-            --ks-key-alias wave-forest --ks-pass env:STORE_PASSWORD \
-            --out "Wave-Forest-Globe-$GITHUB_REF_NAME.apk" globe/release/app-release-unsigned.apk
-      - name: Verify packages, certificates and checksums
-        shell: bash
+      - name: Verify signing certificate and checksum
         run: |
-          set -euo pipefail
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          for name in "Wave-Forest-$GITHUB_REF_NAME.apk" "Wave-Forest-Globe-$GITHUB_REF_NAME.apk"; do
-            package=fm.waveforest
-            if [[ "$name" == Wave-Forest-Globe-* ]]; then package=fm.waveforest.explorer; fi
-            "$tools/aapt" dump badging "$name" > manifest.txt
-            grep -F "package: name='$package'" manifest.txt | grep -F "versionName='${GITHUB_REF_NAME#v}'"
-            "$tools/apksigner" verify --verbose --print-certs "$name" > certificate.txt
-            grep -Fx 'Signer #1 certificate SHA-256 digest: 4fde4de28b1717699a721ee0fba7988c771783479aeddfd09b558267685951bd' certificate.txt
-            sha256sum "$name" > "$name.sha256"
-          done
-      - name: Publish signed APKs
+          name="Wave-Forest-$GITHUB_REF_NAME.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$name" > certificate.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 4fde4de28b1717699a721ee0fba7988c771783479aeddfd09b558267685951bd' certificate.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump xmltree "$name" AndroidManifest.xml > manifest.txt
+          grep -F 'fm.waveforest.RadioService' manifest.txt
+          grep -F 'fm.waveforest.BroadcastPlacesService' manifest.txt
+          sha256sum "$name" > "$name.sha256"
+      - name: Publish signed APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Wave-Forest-*.apk Wave-Forest-*.apk.sha256 --verify-tag \
-            --title "Wave Forest $GITHUB_REF_NAME" --generate-notes --notes "Choose **Wave-Forest-$GITHUB_REF_NAME.apk** to update the standard app with Android Auto media controls.
-
-          **Wave-Forest-Globe-$GITHUB_REF_NAME.apk** adds an experimental interactive globe for Android Auto. It installs alongside the standard app with separate favorites. Tested on Google's Desktop Head Unit. Real vehicles may hide sideloaded map apps. In Pan mode, nudge to move, turn to highlight zoom or playback, and press to activate.
-
-          [Setup and compatibility](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#experimental-projected-globe)"
+          name="Wave-Forest-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "$name" "$name.sha256" --verify-tag \
+            --title "Wave Forest $GITHUB_REF_NAME" --generate-notes --notes "One APK includes the phone app, Android Auto media service and experimental interactive globe. Install over the standard Wave Forest app to keep its favorites. The separate v0.2.0 Globe app stores its own data, which does not transfer automatically. Vehicle support varies. [Android Auto setup](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#experimental-projected-globe)"

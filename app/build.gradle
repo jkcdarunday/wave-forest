@@ -9,8 +9,8 @@ android {
         applicationId 'fm.waveforest'
         minSdk 26
         targetSdk 36
-        versionCode 200
-        versionName '0.2.0'
+        versionCode 201
+        versionName '0.2.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -18,6 +18,9 @@ android {
     }
 }
 dependencies {
+    implementation 'androidx.car.app:app-projected:1.8.0'
+    implementation 'androidx.car.app:app:1.8.0'
+    testImplementation 'androidx.car.app:app-testing:1.8.0'
     implementation 'androidx.media3:media3-session:1.9.2'
     implementation 'androidx.media3:media3-exoplayer:1.9.2'
     implementation 'androidx.media3:media3-exoplayer-hls:1.9.2'
@@ -25,21 +28,3 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }
 tasks.withType(Test).configureEach { systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2' }
-
-// Separate development build for testing broadcast locations on a projection host.
-if (providers.gradleProperty('projectedGlobe').isPresent()) {
-    android.defaultConfig.applicationId = 'fm.waveforest.explorer'
-    ['debug','release'].each { variant ->
-      android.sourceSets.getByName(variant) {
-        java.srcDir 'src/projected/java'
-        res.srcDir 'src/projected/res'
-        manifest.srcFile 'src/projected/AndroidManifest.xml'
-      }
-    }
-    android.sourceSets.testDebug.java.srcDir 'src/projectedTest/java'
-    dependencies {
-        implementation 'androidx.car.app:app:1.8.0'
-        implementation 'androidx.car.app:app-projected:1.8.0'
-        testDebugImplementation 'androidx.car.app:app-testing:1.8.0'
-    }
-}

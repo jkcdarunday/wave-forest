@@ -10,11 +10,11 @@ Explore live radio on a globe. Pan to a city, let the crosshair settle on a stat
 | Android Automotive OS, parked | Tilt the knob to move the globe. Release to lock onto the closest station. Turn to zoom and press to play or stop. Back releases knob control. |
 | Android Auto projected from a phone | Use the car's media browser. Open Globe to hop north, east, south or west, then select Tune here. Countries, Saved and Recent provide shortcuts. |
 
-The interactive globe appears on phones and in the parked Automotive OS activity. Standard Android Auto releases use the car’s media interface. The [experimental projection build](#experimental-projected-globe) also renders the globe in Android Auto.
+One APK includes the phone app, parked Automotive OS activity, Android Auto media browser and [experimental projected globe](#experimental-projected-globe). The host determines which interfaces appear.
 
 ## Install and show Wave Forest in Android Auto
 
-Use **Wave-Forest-v…apk** for standard updates. Choose **Wave-Forest-Globe-v…apk** for the [experimental projected globe](#experimental-projected-globe). The following steps cover the standard media app.
+Starting with v0.2.1, install **Wave Forest** over the original standard app to keep its favorites and settings. The separate v0.2.0 Globe app uses a different package. Its data does not transfer automatically. Keep it installed until you have saved any favorites you want in Wave Forest.
 
 1. While parked, download the signed APK from [Releases](https://github.com/jkcdarunday/wave-forest/releases/latest) on your **phone**. Install it and open Wave Forest once. If asked, allow installation from the browser or file manager for this install, then turn that permission off again. A previous debug build uses a different signing key. Uninstalling it clears its favorites and settings.
 2. Play a station on the phone to check audio. In Android Settings, search for **Android Auto** and open its settings.
@@ -42,7 +42,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 For a running Automotive emulator, use `tools/car-globe.sh SERIAL` with the serial from `adb devices`. The tests cover globe navigation, terrain, tile placement, driver-side layouts, media browsing and station lookup.
 
-[GitHub Actions](.github/workflows/android.yml) tests pushes to main and pull requests and uploads debug and unsigned APKs as short-lived artifacts. For a release, increment versionCode and versionName in app/build.gradle, commit the change and push a matching version tag such as `v0.2.0`. The release job signs both APKs, verifies their package IDs, versions and signing certificates, and publishes each APK with a SHA-256 checksum. Only the tag signing step uses the repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD. Keep the original key backed up separately.
+[GitHub Actions](.github/workflows/android.yml) tests pushes to main and pull requests and uploads debug and unsigned APKs as short-lived artifacts. For a release, increment versionCode and versionName in app/build.gradle, commit the change and push a matching version tag such as `v0.2.1`. The release job signs the release APK, checks the signing certificate and both Android Auto services, and publishes the APK with a SHA-256 checksum. Only the tag signing step uses the repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD. Keep the original key backed up separately.
 
 ## Data, privacy and licensing
 
@@ -55,9 +55,9 @@ Wave Forest's original code is licensed under [Apache 2.0](LICENSE). The followi
 
 ## Experimental projected globe
 
-The optional projection variant adds a **Wave Forest Globe** place explorer for Android Auto. It uses the [Car App Library map surface](https://developer.android.com/training/cars/apps/library/draw-maps) and requires a host supporting Car API 7 or later. It installs as `fm.waveforest.explorer` with separate settings and favorites. Standard releases retain their existing media browser.
+Wave Forest uses the [Car App Library map surface](https://developer.android.com/training/cars/apps/library/draw-maps) to display broadcast locations on compatible Android Auto hosts supporting Car API 7 or later.
 
-Build with `./gradlew -PprojectedGlobe assembleDebug testDebugUnitTest lintDebug`. For an unsigned release APK use `assembleRelease` with the same property. CI checks both builds and uploads the experimental APKs as separate artifacts. Tagged releases include both signed apps.
+The phone and projected globe share favorites, listening history and playback in `fm.waveforest`.
 
 * Drag or tap the map on supported touchscreens. The crosshair locks onto a nearby station when movement stops. Use **+** and **−** to zoom. On a rotary display, select the top four-arrow button to enter **Pan**. Nudge the knob in any of the four directions and let the station lock. Turn to highlight **+**, **−** or **Play**, then press. Select **Pan** again to return to the station pane. Outside Pan, the bottom four-arrow button opens a second set of direction controls.
 * Use **Nearby** to select among co-located stations. Press **Play** to confirm. Audio continues in the background through Android’s media session. The station panel reports buffering and lost connections.
@@ -72,14 +72,14 @@ Android Auto controls focus and panel placement. On the rotary test host, turnin
 
 1. Use a phone with full Android Auto. Install Google's Android Auto Desktop Head Unit from Android Studio's SDK Tools. Enable USB debugging and authorize the workstation.
 2. Enable [Android Auto developer mode](https://developer.android.com/training/cars/testing#allow-unknown) and select **Start head unit server** on the phone. Follow [Google's DHU instructions](https://developer.android.com/training/cars/testing/dhu) for first-time pairing.
-3. Run `tools/projected-globe.sh SERIAL rotary` using the serial from `adb devices`. Use `touch` for touch input. This installs the experimental debug app and opens the DHU. Choose Wave Forest Globe from its launcher.
+3. Run `tools/projected-globe.sh SERIAL rotary` using the serial from `adb devices`. Use `touch` for touch input. This installs the debug app and opens the DHU. Choose Wave Forest from its launcher.
 4. Check the visible map area, movement, zoom, selection, audio controls and screen reconnection. Stop the head unit server after testing.
 
 Android Auto's Unknown sources exception for media apps does **not** cover Car App Library templates. A sideloaded APK may be absent from the launcher in a real vehicle. This experiment has not been approved for distribution as a point-of-interest app. No navigation or real-vehicle compatibility is claimed.
 
 ### Reopen the local projection test
 
-If the WaveForestAuto AVD already has full Android Auto and the experimental APK installed, run `./tools/auto-emulator.sh` in a terminal. It starts or reuses that AVD, waits for the phone's head-unit server, then launches the Desktop Head Unit with touch and rotary input. If prompted, select **⋮ → Start head unit server** in the emulator's Android Auto settings. Choose **Wave Forest Globe** in the projected launcher. Use `1` and `2` for knob rotation, arrows for direction, Enter to press and Backspace to go back. The host determines how these commands affect focus. Type `quit` in the terminal to disconnect.
+If the WaveForestAuto AVD already has full Android Auto and the Wave Forest APK installed, run `./tools/auto-emulator.sh` in a terminal. It starts or reuses that AVD, waits for the phone's head-unit server, then launches the Desktop Head Unit with touch and rotary input. If prompted, select **⋮ → Start head unit server** in the emulator's Android Auto settings. Choose **Wave Forest** in the projected launcher. Use `1` and `2` for knob rotation, arrows for direction, Enter to press and Backspace to go back. The host determines how these commands affect focus. Type `quit` in the terminal to disconnect.
 
 This helper assumes Google's Android SDK tools, a working Desktop Head Unit runtime, and a previously configured Android 15 Google Play AVD. A stock image may contain only the Android Auto placeholder. The APK and source archive do not include Google's software.
 

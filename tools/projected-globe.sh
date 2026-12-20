@@ -12,7 +12,7 @@ if [[ -z "$version" || "$version" == *stub* ]]; then
     echo 'Full Android Auto is missing on this device. Use a compatible phone with Android Auto updated.' >&2
     exit 1
 fi
-./gradlew -PprojectedGlobe assembleDebug
+./gradlew assembleDebug
 adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
 port=$(adb -s "$serial" forward tcp:0 tcp:5277)
 trap 'adb -s "$serial" forward --remove "tcp:$port"' EXIT
