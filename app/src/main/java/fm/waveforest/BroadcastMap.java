@@ -108,6 +108,7 @@ final class BroadcastMap implements SurfaceCallback {
         visible.setEmpty();
         stable.setEmpty();
         lat=target.lat();lon=target.lon();
+        if(scaling!=null && scaling.isStarted())zoom=goal;
         forest.prefs.edit().putFloat("autoZoom",zoom).putString("autoSelection",target.id()).apply();
         main.removeCallbacks(settle);
         if(glide!=null)glide.cancel();
@@ -243,11 +244,14 @@ final class BroadcastMap implements SurfaceCallback {
         draw();
     }
     void step(float factor){
-        float base=scaling!=null && scaling.isRunning() && (goal-zoom)*(factor-1)>0?goal:zoom;
+        if(closed || !Float.isFinite(factor) || factor<=0)return;
+        // Count each press even if the previous animation has not drawn its first frame.
+        float base=scaling!=null && scaling.isStarted()?goal:zoom;
         if(scaling!=null)scaling.cancel();
         goal=max(1,min(100,base*factor));
         scaling=ValueAnimator.ofFloat(zoom,goal);
         scaling.setDuration(240);
+        scaling.setInterpolator(new android.view.animation.DecelerateInterpolator());
         scaling.addUpdateListener(a->{zoom=(float)a.getAnimatedValue();draw();});
         scaling.start();
     }

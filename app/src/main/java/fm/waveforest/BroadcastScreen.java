@@ -187,13 +187,16 @@ final class BroadcastScreen extends Screen implements DefaultLifecycleObserver {
             map.playback=playback;
             if(map.panning)map.draw();
         }
-        Action fourth=map.panning
+        Action contextual=map.panning
             ?mapAction(tuned && active()?R.drawable.pause_station:R.drawable.play_station,this::play)
             :mapAction(directions?R.drawable.close_move:R.drawable.move_map,this::toggleDirections);
-        ActionStrip tools=new ActionStrip.Builder().addAction(Action.PAN)
-            .addAction(mapAction(R.drawable.zoom_plus,()->map.step(1.55f)))
+        // Rotary hosts can preserve the focused slot when entering Pan mode.
+        // Put Play in Pan's slot, between zoom out and zoom in.
+        ActionStrip tools=new ActionStrip.Builder()
             .addAction(mapAction(R.drawable.zoom_minus,()->map.step(1/1.55f)))
-            .addAction(fourth).build();
+            .addAction(map.panning?contextual:Action.PAN)
+            .addAction(mapAction(R.drawable.zoom_plus,()->map.step(1.55f)))
+            .addAction(map.panning?Action.PAN:contextual).build();
         MapController controls=new MapController.Builder().setMapActionStrip(tools)
                 .setPanModeListener(pan->{
                     if(map.panning==pan)return;

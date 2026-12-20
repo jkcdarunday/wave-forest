@@ -80,5 +80,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           name="Wave-Forest-$GITHUB_REF_NAME.apk"
+          notes=""
+          if [[ "$GITHUB_REF_NAME" == v0.2.2 ]]; then
+            notes="Pan mode now opens with Play focused on the tested rotary host. Turn one step either way and press to zoom. Rapid zoom presses and leaving the map during zoom now preserve the intended scale.
+
+          "
+          fi
           gh release create "$GITHUB_REF_NAME" "$name" "$name.sha256" --verify-tag \
-            --title "Wave Forest $GITHUB_REF_NAME" --generate-notes --notes "One APK includes the phone app, Android Auto media service and experimental interactive globe. Install over the standard Wave Forest app to keep its favorites. The separate v0.2.0 Globe app stores its own data, which does not transfer automatically. Vehicle support varies. [Android Auto setup](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#experimental-projected-globe)"
+            --title "Wave Forest $GITHUB_REF_NAME" --generate-notes --notes "${notes}One APK includes the phone app, Android Auto media service and experimental interactive globe. Install over the standard Wave Forest app to keep its favorites. The separate v0.2.0 Globe app stores its own data, which does not transfer automatically. Vehicle support varies. [Android Auto setup](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#experimental-projected-globe)"
