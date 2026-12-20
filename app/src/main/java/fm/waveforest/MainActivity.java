@@ -377,7 +377,9 @@ public class MainActivity extends Activity {
         if(selected==null)return;
         Station now=playing();
         boolean active=listening();
-        name.setText(selected.name());place.setText(selected.place()+"  ·  "+selected.source());
+        String song=StreamTitle.line(player,selected);
+        name.setText(selected.name());
+        place.setText(song.isEmpty()?selected.place()+"  ·  "+selected.source():song);
         save.setText(forest.list("saved").contains(selected)?"★ Saved":"☆ Save");
         play.setText(now==selected && active?"Pause":"Play");
         status.setText(automotive?"Tilt to move  ·  Turn to zoom  ·  Press to play":"Drag to explore  ·  Pinch to zoom");

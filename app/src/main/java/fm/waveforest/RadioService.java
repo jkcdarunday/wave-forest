@@ -38,6 +38,7 @@ public class RadioService extends MediaLibraryService implements MediaLibrarySer
         player=new ExoPlayer.Builder(this).setLoadControl(buffer).setAudioAttributes(AudioAttributes.DEFAULT,true)
             .setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_LOCAL).build();
         player.addListener(new Player.Listener(){
+            @Override public void onMetadata(Metadata data){updateTitle(data);}
             public void onIsPlayingChanged(boolean playing){
                 if(!playing || player.getCurrentMediaItem()==null)return;
                 Station s=forest.stations.get(player.getCurrentMediaItem().mediaId);
@@ -50,8 +51,19 @@ public class RadioService extends MediaLibraryService implements MediaLibrarySer
         session=new MediaLibrarySession.Builder(this,player,this)
             .setSessionActivity(PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE))
             .build();
-        recovery=new StreamRecovery(session,main,getSystemService(android.net.ConnectivityManager.class));
+        recovery=new StreamRecovery(forest,session,main,getSystemService(android.net.ConnectivityManager.class));
         forest.prefs.registerOnSharedPreferenceChangeListener(changes);
+    }
+    @androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
+    void updateTitle(Metadata data){
+        MediaItem item=player.getCurrentMediaItem();
+        if(item==null)return;
+        Station station=forest.stations.get(item.mediaId);
+        if(station==null)return;
+        MediaMetadata next=StreamTitle.read(station,data);
+        if(next==null || next.equals(item.mediaMetadata))return;
+        // Keep the URI and media ID unchanged so playback continues across song changes.
+        player.replaceMediaItem(player.getCurrentMediaItemIndex(),item.buildUpon().setMediaMetadata(next).build());
     }
     @Override public int onPlayerCommandRequest(MediaSession s,ControllerInfo c,int command){
         if(command==Player.COMMAND_STOP){

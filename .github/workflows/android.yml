@@ -81,7 +81,11 @@ jobs:
         run: |
           name="Wave-Forest-$GITHUB_REF_NAME.apk"
           notes=""
-          if [[ "$GITHUB_REF_NAME" == v0.2.2 ]]; then
+          if [[ "$GITHUB_REF_NAME" == v0.2.3 ]]; then
+            notes="Wave Forest now displays song titles and artists supplied by radio streams on the phone, Android Auto and Android media controls. No separate music recognition service is needed.
+
+          "
+          elif [[ "$GITHUB_REF_NAME" == v0.2.2 ]]; then
             notes="Pan mode now opens with Play focused on the tested rotary host. Turn one step either way and press to zoom. Rapid zoom presses and leaving the map during zoom now preserve the intended scale.
 
           "

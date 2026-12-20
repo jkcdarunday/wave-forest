@@ -109,6 +109,15 @@ public class BroadcastScreenTest {
         advance(50);
         assertEquals(screen.selected.id(),radio.player.getCurrentMediaItem().mediaId);
         assertTrue(radio.player.getPlayWhenReady());
+        radio.updateTitle(new androidx.media3.common.Metadata(new androidx.media3.extractor.metadata.icy.IcyInfo(
+            new byte[]{1},"Example Artist - Example Song",null)));
+        advance(200);
+        assertEquals("Example Song",radio.player.getMediaMetadata().title);
+        assertTrue(radio.player.getPlayWhenReady());
+        var liveTemplate=(MapWithContentTemplate)screen.onGetTemplate();
+        var livePane=((PaneTemplate)liveTemplate.getContentTemplate()).getPane();
+        assertEquals("Example Song · Example Artist",livePane.getRows().get(1).getTexts().get(1).toString());
+        assertTrue(map.playback.contains("Example Song"));
         map.onClick(map.cx,map.cy);
         advance(50);
         assertFalse(radio.player.getPlayWhenReady());

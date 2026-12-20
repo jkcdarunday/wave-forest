@@ -182,7 +182,9 @@ final class BroadcastScreen extends Screen implements DefaultLifecycleObserver {
         if(night()!=map.dark){map.dark=night();map.draw();}
         Station playing=current();
         boolean tuned=playing==selected;
+        String song=StreamTitle.line(player,selected);
         String playback=tuned?status():"";
+        if(!song.isEmpty())playback+=" · "+song;
         if(!playback.equals(map.playback)){
             map.playback=playback;
             if(map.panning)map.draw();
@@ -206,11 +208,13 @@ final class BroadcastScreen extends Screen implements DefaultLifecycleObserver {
                     invalidate();
                 }).build();
         String detail=tuned && !status().isEmpty()?status()+" · "+selected.name():selected.name();
+        Row.Builder stationRow=new Row.Builder().setTitle("Station").addText(detail);
+        if(!song.isEmpty())stationRow.addText(song);
         String caption=playing!=null && !tuned && active()?status()+" · "+playing.name():"Wave Forest";
         String action=tuned && active()?"Pause":tuned && StreamRecovery.FAILED.equals(recovery())?"Retry":"Play";
         Pane pane=new Pane.Builder()
             .addRow(new Row.Builder().setTitle("Broadcast area").addText(selected.place()).build())
-            .addRow(new Row.Builder().setTitle("Station").addText(detail).build())
+            .addRow(stationRow.build())
             .addAction(new Action.Builder().setTitle(action).setOnClickListener(this::play).build())
             .addAction(new Action.Builder().setTitle(directions?"Done":"Nearby").setOnClickListener(()->{
                 if(directions)toggleDirections();else BroadcastLibrary.nearby(this);

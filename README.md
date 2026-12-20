@@ -48,6 +48,7 @@ See [projected globe requirements and emulator testing](#experimental-projected-
 * **Nearby** lists stations around the crosshair. On the phone, tuning follows the globe once playback is active. In the parked car activity, press to confirm a new selection.
 * **More → Landscape controls** follows the driver's seat on supported vehicles. Automatic falls back to the left in cars and the right on phones. Choose Left or Right to override it. Portrait controls stay below the globe.
 * **More → Map style** switches between Terrain, offline satellite imagery and online Esri imagery. The map retains its position when switching themes.
+* **Now playing** shows the broadcaster’s song title and artist when the stream includes ICY or timed ID3 tags. Stations without track information keep their station details. Wave Forest does not send audio to a music recognition service.
 * Background audio uses Android's media controls. Playback retries after connection loss. Stream availability depends on the broadcaster and region.
 
 ## Build and release

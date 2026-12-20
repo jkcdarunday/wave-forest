@@ -30,7 +30,9 @@ final class StreamRecovery implements Player.Listener {
         @Override public void onLost(Network network){networkChanged(connected());}
     };
 
-    StreamRecovery(MediaSession session,Handler main,ConnectivityManager networks){
+    private final Forest forest;
+    StreamRecovery(Forest forest,MediaSession session,Handler main,ConnectivityManager networks){
+        this.forest=forest;
         this.session=session;
         this.player=session.getPlayer();
         this.main=main;
@@ -93,7 +95,8 @@ final class StreamRecovery implements Player.Listener {
         attempts++;
         MediaItem item=player.getCurrentMediaItem();
         // Progressive radio URLs may reject seeks or byte offsets after reconnecting.
-        player.setMediaItem(item);
+        Station source=forest.stations.get(item.mediaId);
+        player.setMediaItem(source==null?item:RadioService.radio(source));
         player.prepare();
     }
     static long delay(int failures){return Math.min(30000L,1000L<<Math.min(5,failures));}
