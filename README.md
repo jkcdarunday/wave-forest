@@ -24,6 +24,25 @@ Starting with v0.2.1, install **Wave Forest** over the original standard app to 
 
 The APK supports Android 8.0 and later. Android Auto has separate phone and vehicle compatibility requirements.
 
+### If the interactive globe is missing in your car
+
+The same APK includes both interfaces. Android Auto’s **Unknown sources** setting covers the media browser, but it does not enable Car App Library templates such as the globe. Google lists [Internal App Sharing and internal testing through Play](https://developer.android.com/training/cars/testing#unknown-sources) as supported ways for developers to test in real vehicles.
+
+**Unofficial installation method, unverified for Wave Forest.** [Melisma’s Android Auto guide](https://github.com/MelismaApp/melisma/blob/main/docs/ANDROID-AUTO.md#getting-that-record) describes using KingInstaller to change the installation source Android records. This does not mean Google Play distributed or reviewed the APK. The installer link in that guide returned 404 when checked. Avoid unverified downloads. Skip this method if you cannot verify the installer.
+
+1. While parked, download the signed **Wave-Forest-v…apk** from [Wave Forest releases](https://github.com/jkcdarunday/wave-forest/releases/latest). Use the unified app (`fm.waveforest`), not the old Globe package.
+2. If you already have a trusted copy of KingInstaller, select the Wave Forest APK, choose **Google Play** as the source and confirm the update in Android’s installer. If it refuses, stop before uninstalling. Uninstalling erases local favorites and settings.
+3. Open Wave Forest on the phone, check **Android Auto → Customize launcher**, then reconnect and open Wave Forest on the car display. Look for the interactive map and zoom buttons. The **Globe** folder in the media browser is a separate list interface.
+4. If the globe disappears after an update, check the installation source again. An ordinary APK update can change it. Melisma reports repeating the same installer method for updates.
+
+With USB debugging enabled, you can inspect the recorded installer and initiating package from a computer. These fields alone do not guarantee that the car will display the globe.
+
+```sh
+adb shell dumpsys package fm.waveforest | grep -iE 'installer|initiat'
+```
+
+See [projected globe requirements and emulator testing](#experimental-projected-globe) for host compatibility and controls.
+
 ## Browsing and playback
 
 * **Nearby** lists stations around the crosshair. On the phone, tuning follows the globe once playback is active. In the parked car activity, press to confirm a new selection.
