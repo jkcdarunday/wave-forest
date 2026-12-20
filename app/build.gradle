@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' version '9.2.1' }
+android {
+    namespace 'fm.waveforest'
+    compileSdk 36
+    useLibrary 'android.car', false
+    testOptions.unitTests.includeAndroidResources = true
+    defaultConfig {
+        applicationId 'fm.waveforest'
+        minSdk 26
+        targetSdk 36
+        versionCode 100
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'androidx.media3:media3-session:1.9.2'
+    implementation 'androidx.media3:media3-exoplayer:1.9.2'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.9.2'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+}
+tasks.withType(Test).configureEach { systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2' }

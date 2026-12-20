@@ -1,0 +1,81 @@
+name: Android
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Test, lint and assemble
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          test "$GITHUB_REF_NAME" = "v$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apks
+          path: app/build/outputs/apk/*/*.apk
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apks
+          path: apks
+      - run: sdkmanager "build-tools;36.0.0"
+      - name: Sign APK
+        shell: bash
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/signing.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" \
+            --ks-key-alias wave-forest --ks-pass env:STORE_PASSWORD \
+            --out "Wave-Forest-$GITHUB_REF_NAME.apk" apks/release/app-release-unsigned.apk
+      - name: Verify signing certificate and checksum
+        run: |
+          name="Wave-Forest-$GITHUB_REF_NAME.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$name" > certificate.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 4fde4de28b1717699a721ee0fba7988c771783479aeddfd09b558267685951bd' certificate.txt
+          sha256sum "$name" > "$name.sha256"
+      - name: Publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="Wave-Forest-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "$name" "$name.sha256" --verify-tag \
+            --title "Wave Forest $GITHUB_REF_NAME" --generate-notes
