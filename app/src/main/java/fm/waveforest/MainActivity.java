@@ -566,13 +566,7 @@ public class MainActivity extends Activity {
             if(next!=0 && globe.marble==null && !decoding){
                 decoding=true;
                 forest.io.execute(()->{
-                    Bitmap image=null;
-                    try(java.io.InputStream in=getAssets().open("blue-marble.jpg")){
-                        BitmapFactory.Options options=new BitmapFactory.Options();
-                        options.inPreferredConfig=Bitmap.Config.RGB_565;
-                        image=BitmapFactory.decodeStream(in,null,options);
-                    }catch(java.io.IOException ignored){}
-                    Bitmap result=image;
+                    Bitmap result=Satellite.offline(forest);
                     post(()->{
                         decoding=false;
                         if(style==0 || isDestroyed())return;
@@ -589,23 +583,8 @@ public class MainActivity extends Activity {
             super.onDetachedFromWindow();
         }
         void attribution(Canvas canvas){
-            String[] lines=style==2?new String[]{"Powered by Esri · Esri, Vantor, Earthstar Geographics",
-                "and the GIS User Community · NASA Earth Observatory"}:new String[]{"NASA Earth Observatory"};
-            credit.setTextSize(dp(11));
-            float width=0;
-            for(String line:lines)width=Math.max(width,credit.measureText(line));
-            float boxWidth=width+dp(12);
-            float scale=Math.min(1f,target.width()/boxWidth);
-            boolean controlsLeft=columns!=null && columns.indexOfChild(controlPanel)==0;
-            float x=controlsLeft?target.right-boxWidth*scale:target.left;
-            float y=target.bottom-dp(4);
-            canvas.save();
-            canvas.translate(x,y);canvas.scale(scale,scale);
-            credit.setColor(0xce06161b);
-            canvas.drawRoundRect(0,-dp(15)*lines.length-dp(5),boxWidth,0,dp(5),dp(5),credit);
-            credit.setColor(Color.WHITE);
-            for(int i=0;i<lines.length;i++)canvas.drawText(lines[i],dp(6),-dp(6)-dp(15)*(lines.length-i-1),credit);
-            canvas.restore();
+            Satellite.attribution(canvas,credit,target,style,getResources().getDisplayMetrics().density,
+                    columns!=null && columns.indexOfChild(controlPanel)==0);
         }
         Earth(){
             super(MainActivity.this);

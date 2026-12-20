@@ -30,9 +30,10 @@ final class Globe {
         terrain.setColorFilter(new ColorMatrixColorFilter(new float[]{
             0,0,0,0,0, 0,0,0,0,42, 0,0,0,0,52, -2,0,0,412f/255f,0}));
     }
-    Globe(Forest f){
+    Globe(Forest f){this(f,f.getResources().getDisplayMetrics().density);}
+    Globe(Forest f,float density){
         forest=f;atlas=f.atlas;
-        dp=f.getResources().getDisplayMetrics().density;
+        dp=density;
 
     }
     void draw(Canvas c, Geo g, float r, boolean dark, boolean pins,float zoom){

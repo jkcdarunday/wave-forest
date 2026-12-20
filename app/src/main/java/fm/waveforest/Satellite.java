@@ -9,6 +9,7 @@ import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BooleanSupplier;
 import static java.lang.Math.*;
 
 /** Orthographic rendering of Web Mercator tiles over the offline Blue Marble. */
@@ -16,7 +17,8 @@ final class Satellite {
     static final String ENDPOINT="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/";
     static final ExecutorService pool=Executors.newFixedThreadPool(3);
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final View view;
+    private final BooleanSupplier visible;
+    private final Runnable redraw;
     final LruCache<Tile,Bitmap> images=new LruCache<>(128);
     private final Set<Tile> loading=new HashSet<>();
     private final List<Tile> wanted=new ArrayList<>();
@@ -29,7 +31,11 @@ final class Satellite {
     private float lastRadius;
     boolean active;
 
-    Satellite(View view){this.view=view;}
+    Satellite(View view){this(view::isShown,view::postInvalidateOnAnimation);}
+    Satellite(BooleanSupplier visible,Runnable redraw){
+        this.visible=visible;
+        this.redraw=redraw;
+    }
     record Tile(int z,int x,int y) {
         String url(){return ENDPOINT+z+"/"+y+"/"+x;}
         double lon(double u){return (x+u)*360/(1<<z)-180;}
@@ -89,7 +95,7 @@ final class Satellite {
     }
     private void request(){
         scheduled=false;
-        if(!active||!view.isShown())return;
+        if(!active||!visible.getAsBoolean())return;
         for(Tile tile:wanted){
             if(loading.size()>=3)break;
             if(images.get(tile)!=null||!loading.add(tile))continue;
@@ -100,7 +106,7 @@ final class Satellite {
                     if(!active)return;
                     if(result!=null)images.put(tile,result);
                     else retryAt=android.os.SystemClock.elapsedRealtime()+20000;
-                    view.postInvalidateOnAnimation();
+                    redraw.run();
                 });
             });
         }
@@ -121,5 +127,30 @@ final class Satellite {
             }
         }catch(IOException e){return null;}
         finally{if(conn!=null)conn.disconnect();}
+    }
+    static Bitmap offline(Forest forest){
+        try(InputStream in=forest.getAssets().open("blue-marble.jpg")){
+            BitmapFactory.Options options=new BitmapFactory.Options();
+            options.inPreferredConfig=Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeStream(in,null,options);
+        }catch(IOException e){return null;}
+    }
+    static void attribution(Canvas canvas,Paint credit,Rect target,int style,float density,boolean controlsLeft){
+        String[] lines=style==2?new String[]{"Powered by Esri · Esri, Vantor, Earthstar Geographics",
+            "and the GIS User Community · NASA Earth Observatory"}:new String[]{"NASA Earth Observatory"};
+        credit.setTextSize(Math.round(11*density));
+        float width=0;
+        for(String line:lines)width=Math.max(width,credit.measureText(line));
+        float boxWidth=width+Math.round(12*density);
+        float scale=Math.min(1f,target.width()/boxWidth);
+        float x=controlsLeft?target.right-boxWidth*scale:target.left;
+        float y=target.bottom-Math.round(4*density);
+        canvas.save();
+        canvas.translate(x,y);canvas.scale(scale,scale);
+        credit.setColor(0xce06161b);
+        canvas.drawRoundRect(0,-Math.round(15*density)*lines.length-Math.round(5*density),boxWidth,0,Math.round(5*density),Math.round(5*density),credit);
+        credit.setColor(Color.WHITE);
+        for(int i=0;i<lines.length;i++)canvas.drawText(lines[i],Math.round(6*density),-Math.round(6*density)-Math.round(15*density)*(lines.length-i-1),credit);
+        canvas.restore();
     }
 }

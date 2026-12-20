@@ -10,11 +10,11 @@ import java.io.*;
 // Local artwork for the car host. Only known tab icons and numeric coordinates are accepted.
 public class Art extends ContentProvider {
     static Uri uri(Station s){
-        return Uri.parse("content://fm.waveforest.globe/"+s.lat()+"/"+s.lon());
+        return Uri.parse("content://"+BuildConfig.APPLICATION_ID+".globe/"+s.lat()+"/"+s.lon());
     }
     static Uri tab(String id){
         return switch(id){
-            case "globe","countries","saved","recent" -> Uri.parse("content://fm.waveforest.globe/tab/"+id);
+            case "globe","countries","saved","recent" -> Uri.parse("content://"+BuildConfig.APPLICATION_ID+".globe/tab/"+id);
             default -> null;
         };
     }

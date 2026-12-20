@@ -26,6 +26,6 @@
                 <action android:name="android.media.browse.MediaBrowserService"/>
             </intent-filter>
         </service>
-        <provider android:name=".Art" android:authorities="fm.waveforest.globe" android:exported="true"/>
+        <provider android:name=".Art" android:authorities="${applicationId}.globe" android:exported="true"/>
     </application>
 </manifest>

@@ -85,6 +85,11 @@ final class StreamRecovery implements Player.Listener {
     private void reopen(){
         scheduled=false;
         if(!wanted() || !online || player.getPlaybackState()==Player.STATE_READY)return;
+        if(attempts>=MAX_RETRIES){
+            publish(FAILED);
+            player.stop();
+            return;
+        }
         attempts++;
         MediaItem item=player.getCurrentMediaItem();
         // Progressive radio URLs may reject seeks or byte offsets after reconnecting.
@@ -126,14 +131,14 @@ final class StreamRecovery implements Player.Listener {
             if(p.isPlaying() && events.contains(Player.EVENT_IS_PLAYING_CHANGED))main.postDelayed(stable,15000);
             publish(online?"":"Playing from buffer");
         }else if(state==Player.STATE_IDLE && p.getPlayerError()==null){
-            reset();
+            if(!FAILED.equals(status))reset();
         }else if(!online){
             cancelTimer();
             publish(OFFLINE);
         }else if(state==Player.STATE_BUFFERING){
             // A socket can hang on the old mobile network without returning an error.
             if(!scheduled){
-                if(attempts>=MAX_RETRIES)publish(RETRY);
+                if(FAILED.equals(status))attempts=0;
                 main.postDelayed(retry,25000);
                 scheduled=true;
                 publish(attempts==0?"":RETRY);
